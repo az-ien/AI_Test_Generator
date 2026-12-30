@@ -1,0 +1,110 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Project {
+  id          String   @id @default(cuid())
+  name        String
+  url         String
+  browser     String   @default("chromium")
+  categories  String   @default("[\"functional\",\"positive\",\"negative\",\"boundary\",\"ui\"]")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  scans       WebsiteScan[]
+  testCases   TestCase[]
+  files       GeneratedFile[]
+  executions  TestExecution[]
+}
+
+model WebsiteScan {
+  id               String    @id @default(cuid())
+  projectId        String
+  project          Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status           String    @default("pending")
+  pagesDiscovered  Int       @default(0)
+  currentUrl       String?
+  metadata         String    @default("{}")
+  error            String?
+  startedAt        DateTime  @default(now())
+  completedAt      DateTime?
+
+  @@index([projectId])
+}
+
+model TestCase {
+  id               String   @id @default(cuid())
+  projectId        String
+  project          Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  caseId           String
+  title            String
+  description      String
+  category         String
+  priority         String
+  preconditions    String   @default("[]")
+  steps            String   @default("[]")
+  testData         String   @default("{}")
+  expectedResult   String
+  associatedPage   String   @default("")
+  relatedElements  String   @default("[]")
+  assumptions      String   @default("[]")
+  approvalStatus   String   @default("pending")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@index([projectId])
+}
+
+model GeneratedFile {
+  id         String   @id @default(cuid())
+  projectId  String
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fileName   String
+  sourceCode String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([projectId, fileName])
+  @@index([projectId])
+}
+
+model TestExecution {
+  id              String    @id @default(cuid())
+  projectId       String
+  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status          String    @default("pending")
+  mode            String    @default("all")
+  totalTests      Int       @default(0)
+  passedTests     Int       @default(0)
+  failedTests     Int       @default(0)
+  skippedTests    Int       @default(0)
+  durationMs      Int       @default(0)
+  logs            String    @default("")
+  reportJson      String?
+  htmlReportPath  String?
+  error           String?
+  startedAt       DateTime  @default(now())
+  completedAt     DateTime?
+  results         TestResult[]
+
+  @@index([projectId])
+}
+
+model TestResult {
+  id             String        @id @default(cuid())
+  executionId    String
+  execution      TestExecution @relation(fields: [executionId], references: [id], onDelete: Cascade)
+  testCaseId     String?
+  title          String
+  status         String
+  errorMessage   String?
+  screenshotRef  String?
+  traceRef       String?
+  durationMs     Int           @default(0)
+
+  @@index([executionId])
+}
