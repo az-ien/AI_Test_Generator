@@ -1,8 +1,8 @@
 {
-  "name": "ai-website-test-generator",
+  "name": "testonic",
   "version": "1.0.0",
   "private": true,
-  "description": "AI-powered website exploration and Playwright TypeScript test generation platform",
+  "description": "Testonic: AI-powered website exploration and Playwright TypeScript test generation platform",
   "workspaces": [
     "backend",
     "frontend"

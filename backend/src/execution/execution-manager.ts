@@ -6,6 +6,7 @@ import { eventBus, executionChannel } from "../events/event-bus.js";
 import { summarizeResults } from "../reporting/report-generator.js";
 import { createExecutionDir, removeDir } from "../security/execution-sandbox.js";
 import { persistExecutionArtifacts } from "./artifact-manager.js";
+import type { ParsedTestResult } from "./result-types.js";
 import { runPlaywrightTests } from "./test-runner.js";
 
 async function copyDir(source: string, dest: string) {
@@ -23,13 +24,36 @@ async function copyDir(source: string, dest: string) {
   }
 }
 
+interface JsonAttachment {
+  name?: string;
+  contentType?: string;
+  path?: string;
+}
+
+interface JsonResult {
+  status: string;
+  duration: number;
+  error?: { message?: string };
+  errors?: { message?: string }[];
+  attachments?: JsonAttachment[];
+}
+
 interface JsonSuite {
-  specs?: { title: string; tests?: { results?: { status: string; duration: number; error?: { message?: string } }[] }[] }[];
+  specs?: { title: string; tests?: { results?: JsonResult[] }[] }[];
   suites?: JsonSuite[];
 }
 
-function flattenResults(report: unknown): { title: string; status: string; durationMs: number; errorMessage?: string }[] {
-  const results: { title: string; status: string; durationMs: number; errorMessage?: string }[] = [];
+function attachmentPath(attachments: JsonAttachment[] | undefined, kind: "screenshot" | "trace"): string | undefined {
+  const match = attachments?.find((item) => {
+    const name = `${item.name ?? ""} ${item.contentType ?? ""} ${item.path ?? ""}`.toLowerCase();
+    if (kind === "screenshot") return name.includes("screenshot") || name.endsWith(".png") || name.includes("image/png");
+    return name.includes("trace") || name.endsWith(".zip");
+  });
+  return match?.path;
+}
+
+function flattenResults(report: unknown): ParsedTestResult[] {
+  const results: ParsedTestResult[] = [];
   const visit = (suite: JsonSuite) => {
     for (const spec of suite.specs ?? []) {
       const last = spec.tests?.[0]?.results?.at(-1);
@@ -37,7 +61,9 @@ function flattenResults(report: unknown): { title: string; status: string; durat
         title: spec.title,
         status: last?.status ?? "failed",
         durationMs: last?.duration ?? 0,
-        errorMessage: last?.error?.message,
+        errorMessage: last?.error?.message ?? last?.errors?.[0]?.message,
+        screenshotPath: attachmentPath(last?.attachments, "screenshot"),
+        tracePath: attachmentPath(last?.attachments, "trace"),
       });
     }
     for (const child of suite.suites ?? []) visit(child);
@@ -45,6 +71,54 @@ function flattenResults(report: unknown): { title: string; status: string; durat
   const root = report as { suites?: JsonSuite[] } | undefined;
   for (const suite of root?.suites ?? []) visit(suite);
   return results;
+}
+
+function slug(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+async function listFiles(root: string): Promise<string[]> {
+  const files: string[] = [];
+  const entries = await fs.readdir(root, { withFileTypes: true }).catch(() => []);
+  for (const entry of entries) {
+    const full = path.join(root, entry.name);
+    if (entry.isDirectory()) files.push(...(await listFiles(full)));
+    else files.push(full);
+  }
+  return files;
+}
+
+function resolveExisting(sourceDir: string, candidate?: string): string | undefined {
+  if (!candidate) return undefined;
+  return path.isAbsolute(candidate) ? candidate : path.resolve(sourceDir, candidate);
+}
+
+async function attachFallbackArtifacts(sourceDir: string, results: ParsedTestResult[]): Promise<void> {
+  const testResultsDir = path.join(sourceDir, "test-results");
+  const files = await listFiles(testResultsDir);
+  if (files.length === 0) return;
+
+  for (const result of results) {
+    const titleSlug = slug(result.title);
+    const matching = files.filter((file) => slug(path.relative(testResultsDir, file)).includes(titleSlug));
+    const failed = result.status !== "passed" && result.status !== "skipped";
+
+    if (failed && !result.screenshotPath) {
+      result.screenshotPath = matching.find((file) => file.toLowerCase().endsWith(".png"));
+    }
+    if (!result.tracePath) {
+      result.tracePath = matching.find((file) => file.toLowerCase().endsWith(".zip"));
+    }
+  }
+}
+
+function copiedRef(copied: Map<string, string>, sourceDir: string, candidate?: string): string | undefined {
+  const resolved = resolveExisting(sourceDir, candidate);
+  if (!resolved && !candidate) return undefined;
+  return (
+    (resolved ? copied.get(path.resolve(resolved)) ?? copied.get(resolved) : undefined) ??
+    (candidate ? copied.get(candidate) : undefined)
+  );
 }
 
 export async function executeProjectTests(options: {
@@ -91,20 +165,21 @@ export async function executeProjectTests(options: {
       grep,
     });
     const parsed = flattenResults(run.jsonReport);
+    await attachFallbackArtifacts(workDir, parsed);
     const summary = summarizeResults(parsed);
-    const artifacts = await persistExecutionArtifacts(options.executionId, workDir);
+    const artifacts = await persistExecutionArtifacts(options.executionId, workDir, parsed);
 
     await prisma.testResult.deleteMany({ where: { executionId: options.executionId } });
     if (parsed.length > 0) {
       await prisma.testResult.createMany({
-        data: parsed.map((item, index) => ({
+        data: parsed.map((item) => ({
           executionId: options.executionId,
           title: item.title,
           status: item.status,
           errorMessage: item.errorMessage,
           durationMs: item.durationMs,
-          screenshotRef: artifacts.screenshots[index],
-          traceRef: artifacts.traces[index],
+          screenshotRef: copiedRef(artifacts.copied, workDir, item.screenshotPath),
+          traceRef: copiedRef(artifacts.copied, workDir, item.tracePath),
         })),
       });
     }

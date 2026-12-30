@@ -2,7 +2,7 @@ import type { Request, Response } from "express";
 import path from "node:path";
 import { prisma } from "../database/prisma.js";
 import { generateAndStoreTestCases, regenerateTestCase } from "../ai/scenario-generator.js";
-import { config } from "../config.js";
+import { config, hasOpenAiKey } from "../config.js";
 import { executeProjectTests } from "../execution/execution-manager.js";
 import { eventBus, executionChannel, scanChannel } from "../events/event-bus.js";
 import { validateGeneratedProject } from "../generation/code-validator.js";
@@ -54,6 +54,15 @@ function serializeTestCase(testCase: {
     relatedElements: parseJson(testCase.relatedElements, []),
     assumptions: parseJson(testCase.assumptions, []),
   };
+}
+
+export async function getStatus(_req: Request, res: Response) {
+  res.json({
+    ok: true,
+    openaiConfigured: hasOpenAiKey(),
+    analyzer: hasOpenAiKey() ? "openai" : "mock",
+    model: config.openaiModel,
+  });
 }
 
 export async function getDashboard(_req: Request, res: Response) {

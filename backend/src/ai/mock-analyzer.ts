@@ -1,4 +1,5 @@
 import type { ExplorationResult, GeneratedTestCase, LocatorHint, PageSnapshot, TestStep } from "../types.js";
+import { displayLabel } from "./display-label.js";
 
 function nextId(index: number): string {
   return `TC-${String(index).padStart(3, "0")}`;
@@ -40,9 +41,9 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
     if (associatedPage === startPage.url || associatedPage === exploration.startUrl) return steps;
     return [
       gotoStep(startPage),
-      { action: "fill", locator: loginUsername.locator, target: loginUsername.name, value: loginHint.username, pageUrl: startPage.url },
-      { action: "fill", locator: loginPassword.locator, target: loginPassword.name, value: loginHint.password, pageUrl: startPage.url },
-      { action: "click", locator: loginButton.locator, target: loginButton.name, pageUrl: startPage.url },
+      { action: "fill", locator: loginUsername.locator, target: displayLabel(loginUsername), value: loginHint.username, pageUrl: startPage.url },
+      { action: "fill", locator: loginPassword.locator, target: displayLabel(loginPassword), value: loginHint.password, pageUrl: startPage.url },
+      { action: "click", locator: loginButton.locator, target: displayLabel(loginButton), pageUrl: startPage.url },
       ...steps,
     ];
   };
@@ -77,16 +78,16 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
 
     for (const button of page.buttons.filter((item) => !/all items|logout|reset|dynamic catalog|close menu/i.test(`${item.name} ${item.text}`)).slice(0, 4)) {
       push({
-        title: `Verify button "${button.name || button.text}" is visible`,
+        title: `Verify button "${displayLabel(button)}" is visible`,
         description: "Confirm an observed button is visible and enabled on the page.",
         category: "ui",
         priority: "Medium",
         preconditions: [`${page.url} is accessible.`],
-        steps: [gotoStep(page), visibleStep(button.locator, button.name || button.text, page)],
+        steps: [gotoStep(page), visibleStep(button.locator, displayLabel(button), page)],
         testData: {},
-        expectedResult: `The button "${button.name || button.text}" is visible.`,
+        expectedResult: `The button "${displayLabel(button)}" is visible.`,
         associatedPage: page.url,
-        relatedElements: [button.name || button.text],
+        relatedElements: [displayLabel(button)],
         assumptions: [],
       });
     }
@@ -107,13 +108,13 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
         preconditions: ["Login page is accessible."],
         steps: [
           gotoStep(page),
-          { action: "click", locator: loginButton.locator, target: loginButton.name, pageUrl: page.url },
-          { action: "expectVisible", locator: loginButton.locator, target: loginButton.name, pageUrl: page.url },
+          { action: "click", locator: loginButton.locator, target: displayLabel(loginButton), pageUrl: page.url },
+          { action: "expectVisible", locator: loginButton.locator, target: displayLabel(loginButton), pageUrl: page.url },
         ],
         testData: { username: "", password: "" },
         expectedResult: "Login does not succeed and the login control remains visible.",
         associatedPage: page.url,
-        relatedElements: [username.name, password.name, loginButton.name],
+        relatedElements: [displayLabel(username), displayLabel(password), displayLabel(loginButton)],
         assumptions: ["Empty submission is rejected by the application."],
       });
 
@@ -125,15 +126,15 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
         preconditions: ["Login page is accessible."],
         steps: [
           gotoStep(page),
-          { action: "fill", locator: username.locator, target: username.name, value: "invalid_user", pageUrl: page.url },
-          { action: "fill", locator: password.locator, target: password.name, value: "invalid_password", pageUrl: page.url },
-          { action: "click", locator: loginButton.locator, target: loginButton.name, pageUrl: page.url },
-          { action: "expectVisible", locator: loginButton.locator, target: loginButton.name, pageUrl: page.url },
+          { action: "fill", locator: username.locator, target: displayLabel(username), value: "invalid_user", pageUrl: page.url },
+          { action: "fill", locator: password.locator, target: displayLabel(password), value: "invalid_password", pageUrl: page.url },
+          { action: "click", locator: loginButton.locator, target: displayLabel(loginButton), pageUrl: page.url },
+          { action: "expectVisible", locator: loginButton.locator, target: displayLabel(loginButton), pageUrl: page.url },
         ],
         testData: { username: "invalid_user", password: "invalid_password" },
         expectedResult: "The user remains on the login page.",
         associatedPage: page.url,
-        relatedElements: [username.name, password.name, loginButton.name],
+        relatedElements: [displayLabel(username), displayLabel(password), displayLabel(loginButton)],
         assumptions: ["invalid_user / invalid_password are not valid accounts."],
       });
 
@@ -145,14 +146,14 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
         preconditions: ["Login page is accessible."],
         steps: [
           gotoStep(page),
-          { action: "fill", locator: username.locator, target: username.name, value: hint?.username ?? "boundary_user", pageUrl: page.url },
-          { action: "click", locator: loginButton.locator, target: loginButton.name, pageUrl: page.url },
-          { action: "expectVisible", locator: password.locator, target: password.name, pageUrl: page.url },
+          { action: "fill", locator: username.locator, target: displayLabel(username), value: hint?.username ?? "boundary_user", pageUrl: page.url },
+          { action: "click", locator: loginButton.locator, target: displayLabel(loginButton), pageUrl: page.url },
+          { action: "expectVisible", locator: password.locator, target: displayLabel(password), pageUrl: page.url },
         ],
         testData: { username: hint?.username ?? "boundary_user", password: "" },
         expectedResult: "Login does not succeed without a password.",
         associatedPage: page.url,
-        relatedElements: [username.name, password.name],
+        relatedElements: [displayLabel(username), displayLabel(password)],
         assumptions: ["Password is required."],
       });
 
@@ -166,15 +167,15 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
           preconditions: ["Login page is accessible.", "Published demo credentials are still valid."],
           steps: [
             gotoStep(page),
-            { action: "fill", locator: username.locator, target: username.name, value: hint.username, pageUrl: page.url },
-            { action: "fill", locator: password.locator, target: password.name, value: hint.password, pageUrl: page.url },
-            { action: "click", locator: loginButton.locator, target: loginButton.name, pageUrl: page.url },
+            { action: "fill", locator: username.locator, target: displayLabel(username), value: hint.username, pageUrl: page.url },
+            { action: "fill", locator: password.locator, target: displayLabel(password), value: hint.password, pageUrl: page.url },
+            { action: "click", locator: loginButton.locator, target: displayLabel(loginButton), pageUrl: page.url },
             { action: "expectUrl", value: landing.url, pageUrl: landing.url },
           ],
           testData: { username: hint.username, password: hint.password },
           expectedResult: `The user leaves the login page and reaches ${landing.url}.`,
           associatedPage: page.url,
-          relatedElements: [username.name, password.name, loginButton.name],
+          relatedElements: [displayLabel(username), displayLabel(password), displayLabel(loginButton)],
           assumptions: ["The credentials printed on the page are intended for demo use."],
         });
       } else {
@@ -187,38 +188,38 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
       ?? page.links.find((link) => /cart/i.test(`${link.name} ${link.text} ${link.testId ?? ""}`));
     if (addToCart[0]) {
       push({
-        title: `Add an item to the cart using "${addToCart[0].name || addToCart[0].text}"`,
+        title: `Add an item to the cart using "${displayLabel(addToCart[0])}"`,
         description: "Click an observed Add to cart button and confirm the control remains available or changes state.",
         category: "functional",
         priority: "High",
         preconditions: ["The catalog page is accessible."],
         steps: [
           gotoStep(page),
-          { action: "click", locator: addToCart[0].locator, target: addToCart[0].name, pageUrl: page.url },
+          { action: "click", locator: addToCart[0].locator, target: displayLabel(addToCart[0]), pageUrl: page.url },
           cartControl
-            ? visibleStep(cartControl.locator, cartControl.name || "cart", page)
-            : visibleStep(addToCart[0].locator, addToCart[0].name || "Add to cart", page),
+            ? visibleStep(cartControl.locator, displayLabel(cartControl), page)
+            : visibleStep(addToCart[0].locator, displayLabel(addToCart[0]), page),
         ],
         testData: {},
         expectedResult: "The add-to-cart action is accepted by the page.",
         associatedPage: page.url,
-        relatedElements: [addToCart[0].name || addToCart[0].text],
+        relatedElements: [displayLabel(addToCart[0])],
         assumptions: ["The first observed Add to cart button can be clicked without payment."],
       });
     }
 
     if (page.selects[0]) {
       push({
-        title: `Verify dropdown "${page.selects[0].name}" is available`,
+        title: `Verify dropdown "${displayLabel(page.selects[0])}" is available`,
         description: "Confirm an observed dropdown is visible.",
         category: "functional",
         priority: "Medium",
         preconditions: [`${page.url} is accessible.`],
-        steps: [gotoStep(page), visibleStep(page.selects[0].locator, page.selects[0].name, page)],
+        steps: [gotoStep(page), visibleStep(page.selects[0].locator, displayLabel(page.selects[0]), page)],
         testData: {},
         expectedResult: "The dropdown is visible.",
         associatedPage: page.url,
-        relatedElements: [page.selects[0].name],
+        relatedElements: [displayLabel(page.selects[0])],
         assumptions: [],
       });
     }
@@ -235,16 +236,16 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
           {
             action: "fill",
             locator: page.searchFields[0].locator,
-            target: page.searchFields[0].name,
+            target: displayLabel(page.searchFields[0]),
             value: "test",
             pageUrl: page.url,
           },
-          visibleStep(page.searchFields[0].locator, page.searchFields[0].name, page),
+          visibleStep(page.searchFields[0].locator, displayLabel(page.searchFields[0]), page),
         ],
         testData: { query: "test" },
         expectedResult: "The search field remains visible after input.",
         associatedPage: page.url,
-        relatedElements: [page.searchFields[0].name],
+        relatedElements: [displayLabel(page.searchFields[0])],
         assumptions: ["A search results assertion was not generated because result behavior was not fully observed."],
       });
     }
@@ -259,20 +260,20 @@ export function mockAnalyze(exploration: ExplorationResult, categories: string[]
     });
     if (internalLink?.href) {
       push({
-        title: `Navigate using link "${internalLink.name}"`,
+        title: `Navigate using link "${displayLabel(internalLink)}"`,
         description: "Follow an observed in-page link and confirm navigation occurs.",
         category: "functional",
         priority: "Medium",
         preconditions: [`${page.url} is accessible.`],
         steps: [
           gotoStep(page),
-          { action: "click", locator: internalLink.locator, target: internalLink.name, pageUrl: page.url },
+          { action: "click", locator: internalLink.locator, target: displayLabel(internalLink), pageUrl: page.url },
           { action: "expectUrl", value: internalLink.href, pageUrl: internalLink.href },
         ],
         testData: {},
         expectedResult: `The browser navigates toward ${internalLink.href}.`,
         associatedPage: page.url,
-        relatedElements: [internalLink.name],
+        relatedElements: [displayLabel(internalLink)],
         assumptions: ["The link remains available and is safe to open."],
       });
     }

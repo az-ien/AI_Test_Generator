@@ -40,6 +40,11 @@ export async function analyzeWebsite(
     throw new Error("The AI model returned an empty analysis.");
   }
 
-  const parsed = generatedCasesResponseSchema.parse(JSON.parse(raw));
-  return { ...parsed, source: "openai" };
+  try {
+    const parsed = generatedCasesResponseSchema.parse(JSON.parse(raw));
+    return { ...parsed, source: "openai" };
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Invalid AI response";
+    throw new Error(`OpenAI returned test cases that failed schema validation: ${message}`);
+  }
 }

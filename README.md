@@ -1,8 +1,8 @@
-# AI Website-to-Playwright Test Generator
+# Testonic
 
 A local, TypeScript-based platform that explores a website with Playwright, generates evidence-based test scenarios, converts approved scenarios into a Playwright TypeScript project, executes those tests in an isolated runner, and exports the project as a ZIP.
 
-Inspired by TestForge-style website-to-automation workflows. This is a working web application, not a snippet generator.
+Testonic is a working web application that turns a website URL into executable Playwright TypeScript tests. It is inspired by TestForge-style website-to-automation workflows.
 
 ## Agent resume instructions
 
@@ -208,7 +208,7 @@ Sample URL: [https://www.saucedemo.com/](https://www.saucedemo.com/)
 ## Phase status
 
 **Last updated:** 2026-12-30  
-**Overall:** All 5 planned phases are done. Follow-up improvements are still left.
+**Overall:** All 5 planned phases are done. OpenAI verification with a real key and the optional local-site scan are still left.
 
 Agents must read this table before resuming work.
 
@@ -230,12 +230,11 @@ Agents must read this table before resuming work.
 
 Verified Sauce Demo run: 5 pages discovered, 14 approved cases, TypeScript validation passed, 14/14 generated tests passed, ZIP downloaded.
 
+Follow-up verification: the product is named Testonic; generated titles use visible labels such as `Login` and `Add to cart`; a forced failure attached `test-failed-1.png` only to `TC-002 Verify button "Login" is visible`.
+
 ### Left
 
 - Verify OpenAI scenario generation with a real `OPENAI_API_KEY`. Current runs use the mock analyzer because the key is empty.
-- Attach failure screenshots to the matching test result more consistently.
-- Use visible labels in generated case titles instead of `data-test` ids.
-- Change the project name to Testonic.
 - Optional: allow scanning local sites you own with `ALLOW_PRIVATE_URLS=true`.
 
 ## What's left
@@ -256,18 +255,18 @@ Agents must read this section before resuming work.
 
 ### Work left
 
+- [x] Capture failure screenshots more consistently and attach them to the matching test result
+- [x] Improve generated case titles so they use visible labels instead of `data-test` ids
+- [x] Change the project name to Testonic
 - [ ] Add a real `OPENAI_API_KEY` and verify OpenAI scenario generation, not only mock mode
-- [ ] Capture failure screenshots more consistently and attach them to the matching test result
-- [ ] Improve generated case titles so they use visible labels instead of `data-test` ids
-- [ ] Change the project name to Testonic
 - [ ] Optional: allow scanning local sites you own by setting `ALLOW_PRIVATE_URLS=true`
 
 ### Known issues / blockers
 
-- `OPENAI_API_KEY` is empty in this environment, so scenario generation currently uses the mock analyzer.
+- `OPENAI_API_KEY` is empty in this environment, so scenario generation currently uses the mock analyzer. `/api/status` reports `analyzer: "mock"` until a key is configured.
 - Sauce Demo returns HTTP 404 when some authenticated URLs are reloaded directly; exploration treats a usable page body as success and uses in-app navigation for client-side routes.
 - Published demo credentials on a login page may be used once so authenticated screens can be observed. Credentials are never invented.
 
 ### Next step
 
-If work resumes, start with **Work left**. Do not rebuild completed phases unless a regression is found. After finishing any item, update **Phase status** and **What's left**.
+If work resumes, add a real `OPENAI_API_KEY` and verify OpenAI scenario generation. Do not rebuild completed phases unless a regression is found. After finishing any item, update **Phase status** and **What's left**. Do not enable `ALLOW_PRIVATE_URLS` unless local-site scanning is explicitly requested.

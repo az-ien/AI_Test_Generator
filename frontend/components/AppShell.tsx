@@ -18,7 +18,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <div className="flex items-center gap-2 mb-8">
           <FlaskConical className="text-accent" />
           <div>
-            <div className="font-semibold">TestForge Local</div>
+            <div className="font-semibold">Testonic</div>
             <div className="text-xs text-slate-400">Website to Playwright</div>
           </div>
         </div>

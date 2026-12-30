@@ -20,6 +20,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   url: API_URL,
+  status: () => request<any>("/api/status"),
   dashboard: () => request<any>("/api/dashboard"),
   projects: () => request<any[]>("/api/projects"),
   project: (id: string) => request<any>(`/api/projects/${id}`),

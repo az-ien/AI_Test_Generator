@@ -8,6 +8,7 @@ import {
   generateTestCases,
   getArtifact,
   getDashboard,
+  getStatus,
   getExecution,
   getHistory,
   getProject,
@@ -30,6 +31,7 @@ function asyncHandler(handler: (req: Request, res: Response, next: NextFunction)
 
 export const apiRouter = Router();
 
+apiRouter.get("/status", asyncHandler(getStatus));
 apiRouter.get("/dashboard", asyncHandler(getDashboard));
 apiRouter.get("/projects", asyncHandler(listProjects));
 apiRouter.post("/projects", asyncHandler(createProject));

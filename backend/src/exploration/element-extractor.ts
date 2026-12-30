@@ -55,6 +55,7 @@ async function describeLocator(locator: Locator): Promise<ExtractedElement | nul
   const testId = (await locator.getAttribute("data-testid")) ?? (await locator.getAttribute("data-test")) ?? undefined;
   const inputName = (await locator.getAttribute("name")) ?? undefined;
   const ariaLabel = (await locator.getAttribute("aria-label")) ?? undefined;
+  const valueAttr = (await locator.getAttribute("value")) ?? undefined;
   const roleAttr = (await locator.getAttribute("role")) ?? undefined;
   const required = (await locator.getAttribute("required")) !== null || (await locator.getAttribute("aria-required")) === "true";
   const disabled = (await locator.isDisabled().catch(() => false)) || (await locator.getAttribute("aria-disabled")) === "true";
@@ -75,7 +76,8 @@ async function describeLocator(locator: Locator): Promise<ExtractedElement | nul
     }
   }
 
-  const name = ariaLabel || placeholder || inputName || text || id || "";
+  const visibleValue = ["submit", "button", "reset"].includes((type ?? "").toLowerCase()) ? valueAttr : undefined;
+  const name = ariaLabel || text || visibleValue || placeholder || inputName || id || testId || "";
   const element: Omit<ExtractedElement, "locator"> = {
     tag,
     role,

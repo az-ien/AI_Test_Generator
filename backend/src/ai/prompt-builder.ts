@@ -5,22 +5,23 @@ export function buildAnalysisPrompt(exploration: ExplorationResult, categories: 
     url: page.url,
     title: page.title,
     headings: page.headings,
-    links: page.links.slice(0, 25).map((item) => ({ name: item.name, href: item.href, locator: item.locator })),
+    links: page.links.slice(0, 25).map((item) => ({ name: item.name, text: item.text, href: item.href, locator: item.locator })),
     buttons: page.buttons.slice(0, 25).map((item) => ({ name: item.name, text: item.text, locator: item.locator })),
     inputs: page.inputs.slice(0, 25).map((item) => ({
       name: item.name,
+      text: item.text,
       type: item.type,
       placeholder: item.placeholder,
       required: item.required,
       locator: item.locator,
     })),
-    selects: page.selects.map((item) => ({ name: item.name, locator: item.locator })),
+    selects: page.selects.map((item) => ({ name: item.name, text: item.text, locator: item.locator })),
     forms: page.forms.map((form) => ({
       name: form.name,
-      fields: form.fields.map((field) => field.name),
-      submitButtons: form.submitButtons.map((button) => button.name),
+      fields: form.fields.map((field) => field.name || field.placeholder || field.text),
+      submitButtons: form.submitButtons.map((button) => button.text || button.name),
     })),
-    searchFields: page.searchFields.map((item) => item.name),
+    searchFields: page.searchFields.map((item) => item.name || item.placeholder || item.text),
     credentialHints: page.credentialHints,
     visibleTextSample: page.visibleTextSample.slice(0, 1200),
   }));
@@ -34,6 +35,7 @@ Rules:
 - Mark assumptions clearly.
 - Avoid duplicate scenarios.
 - Prefer semantic locators from the evidence.
+- Use visible labels in titles, such as "Login" or "Add to cart". Do not use data-test ids as titles.
 - Cover these categories when evidence supports them: ${categories.join(", ")}.
 - Each step must use one of: goto, fill, click, select, expectVisible, expectUrl, expectText, expectTitle.
 - Return JSON only.

@@ -3,7 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AI Website Test Generator",
+  title: "Testonic",
   description: "Explore websites and generate Playwright TypeScript tests",
 };
 

@@ -11,10 +11,12 @@ export default function TestCasesPage() {
   const [selected, setSelected] = useState<string[]>([]);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [analyzer, setAnalyzer] = useState("");
 
   async function load() {
-    const project = await api.project(params.id);
+    const [project, status] = await Promise.all([api.project(params.id), api.status()]);
     setCases(project.testCases);
+    setAnalyzer(status.analyzer);
   }
 
   useEffect(() => {
@@ -43,7 +45,14 @@ export default function TestCasesPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-semibold">Generated test cases</h1>
+        <div>
+          <h1 className="text-3xl font-semibold">Generated test cases</h1>
+          {analyzer && (
+            <p className="text-slate-400 mt-2">
+              Analyzer: {analyzer === "openai" ? "OpenAI" : "Mock analyzer because OPENAI_API_KEY is not configured"}
+            </p>
+          )}
+        </div>
         <button onClick={generateCode} disabled={busy} className="rounded-lg bg-accent px-4 py-2 font-medium text-ink">
           Generate Playwright code
         </button>

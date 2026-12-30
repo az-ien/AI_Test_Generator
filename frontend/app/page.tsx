@@ -26,7 +26,7 @@ export default function DashboardPage() {
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-3xl font-semibold">Dashboard</h1>
+        <h1 className="text-3xl font-semibold">Testonic dashboard</h1>
         <p className="text-slate-400 mt-2">Explore a site, approve scenarios, generate Playwright TypeScript, and run it.</p>
       </div>
       <div className="grid grid-cols-5 gap-4">
