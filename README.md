@@ -235,6 +235,7 @@ Verified Sauce Demo run: 5 pages discovered, 14 approved cases, TypeScript valid
 - Verify OpenAI scenario generation with a real `OPENAI_API_KEY`. Current runs use the mock analyzer because the key is empty.
 - Attach failure screenshots to the matching test result more consistently.
 - Use visible labels in generated case titles instead of `data-test` ids.
+- Change the project name to Testonic.
 - Optional: allow scanning local sites you own with `ALLOW_PRIVATE_URLS=true`.
 
 ## What's left
@@ -258,6 +259,7 @@ Agents must read this section before resuming work.
 - [ ] Add a real `OPENAI_API_KEY` and verify OpenAI scenario generation, not only mock mode
 - [ ] Capture failure screenshots more consistently and attach them to the matching test result
 - [ ] Improve generated case titles so they use visible labels instead of `data-test` ids
+- [ ] Change the project name to Testonic
 - [ ] Optional: allow scanning local sites you own by setting `ALLOW_PRIVATE_URLS=true`
 
 ### Known issues / blockers
